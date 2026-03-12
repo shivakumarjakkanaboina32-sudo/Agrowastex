@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgroWasteX – Intelligent Waste-to-Fertilizer System</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0f0d;
+    --surface: #111a15;
+    --surface2: #162019;
+    --border: #1e3024;
+    --green: #22c55e;
+    --green-dim: #16a34a;
+    --green-glow: rgba(34,197,94,0.15);
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --blue: #3b82f6;
+    --text: #e8f5ee;
+    --muted: #6b8f75;
+    --font-head: 'Syne', sans-serif;
+    --font-body: 'Space Grotesk', sans-serif;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:var(--font-body); min-height:100vh; overflow-x:hidden; }
+
+  /* NAV */
+  nav { background:var(--surface); border-bottom:1px solid var(--border); padding:0 2rem; display:flex; align-items:center; justify-content:space-between; height:64px; position:sticky; top:0; z-index:100; }
+  .nav-logo { font-family:var(--font-head); font-size:1.4rem; color:var(--green); letter-spacing:-0.5px; }
+  .nav-logo span { color:var(--text); }
+  .nav-links { display:flex; gap:0.25rem; }
+  .nav-btn { background:none; border:none; color:var(--muted); font-family:var(--font-body); font-size:0.82rem; padding:0.45rem 0.9rem; border-radius:6px; cursor:pointer; transition:all 0.2s; white-space:nowrap; }
+  .nav-btn:hover, .nav-btn.active { background:var(--green-glow); color:var(--green); }
+  .nav-user { font-size:0.8rem; color:var(--muted); }
+  .nav-user strong { color:var(--text); }
+
+  /* PAGES */
+  .page { display:none; padding:2rem; max-width:1200px; margin:0 auto; }
+  .page.active { display:block; }
+
+  /* CARDS */
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:1.5rem; }
+  .card-title { font-family:var(--font-head); font-size:1rem; color:var(--green); margin-bottom:1rem; text-transform:uppercase; letter-spacing:1px; font-size:0.75rem; }
+
+  /* DASHBOARD */
+  .dash-header { margin-bottom:2rem; }
+  .dash-header h1 { font-family:var(--font-head); font-size:2rem; color:var(--text); }
+  .dash-header p { color:var(--muted); margin-top:0.3rem; font-size:0.9rem; }
+  .kpi-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:1rem; margin-bottom:1.5rem; }
+  .kpi { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:1.2rem 1.5rem; position:relative; overflow:hidden; }
+  .kpi::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; }
+  .kpi.green::before { background:var(--green); }
+  .kpi.amber::before { background:var(--amber); }
+  .kpi.blue::before { background:var(--blue); }
+  .kpi.red::before { background:var(--red); }
+  .kpi-label { font-size:0.72rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:0.5rem; }
+  .kpi-val { font-family:var(--font-head); font-size:1.8rem; font-weight:800; }
+  .kpi.green .kpi-val { color:var(--green); }
+  .kpi.amber .kpi-val { color:var(--amber); }
+  .kpi.blue .kpi-val { color:var(--blue); }
+  .kpi.red .kpi-val { color:var(--red); }
+  .kpi-sub { font-size:0.75rem; color:var(--muted); margin-top:0.25rem; }
+
+  .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-bottom:1rem; }
+  .grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:1rem; margin-bottom:1rem; }
+  @media(max-width:768px) { .grid-2,.grid-3 { grid-template-columns:1fr; } }
+
+  /* SENSOR LIVE */
+  .sensor-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:0.75rem; }
+  .sensor-item { background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:1rem; text-align:center; }
+  .sensor-name { font-size:0.7rem; color:var(--muted); text-transform:uppercase; margin-bottom:0.4rem; }
+  .sensor-val { font-family:var(--font-head); font-size:1.4rem; font-weight:800; }
+  .sensor-unit { font-size:0.65rem; color:var(--muted); }
+  .live-dot { display:inline-block; width:6px; height:6px; background:var(--green); border-radius:50%; animation:pulse 1.5s infinite; margin-right:6px; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  /* BAR CHART */
+  .bar-chart { display:flex; flex-direction:column; gap:0.6rem; }
+  .bar-row { display:flex; align-items:center; gap:0.75rem; }
+  .bar-label { font-size:0.75rem; color:var(--muted); width:120px; flex-shrink:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .bar-track { flex:1; height:18px; background:var(--bg); border-radius:4px; overflow:hidden; }
+  .bar-fill { height:100%; border-radius:4px; transition:width 1s ease; display:flex; align-items:center; padding-left:6px; font-size:0.65rem; font-weight:600; color:#fff; }
+  .bar-num { font-size:0.72rem; color:var(--text); width:50px; text-align:right; }
+
+  /* TABLES */
+  table { width:100%; border-collapse:collapse; font-size:0.82rem; }
+  th { text-align:left; padding:0.6rem 0.75rem; color:var(--muted); font-weight:500; border-bottom:1px solid var(--border); font-size:0.72rem; text-transform:uppercase; }
+  td { padding:0.65rem 0.75rem; border-bottom:1px solid #0d1810; }
+  tr:last-child td { border-bottom:none; }
+  tr:hover td { background:var(--surface2); }
+  .badge { display:inline-block; padding:0.2rem 0.55rem; border-radius:20px; font-size:0.68rem; font-weight:600; }
+  .badge-green { background:rgba(34,197,94,0.15); color:var(--green); }
+  .badge-amber { background:rgba(245,158,11,0.15); color:var(--amber); }
+  .badge-red { background:rgba(239,68,68,0.15); color:var(--red); }
+  .badge-blue { background:rgba(59,130,246,0.15); color:var(--blue); }
+
+  /* FORMS */
+  .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+  @media(max-width:600px) { .form-grid { grid-template-columns:1fr; } }
+  .form-group { display:flex; flex-direction:column; gap:0.4rem; }
+  .form-group.full { grid-column:1/-1; }
+  label { font-size:0.75rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.3px; }
+  input, select, textarea { background:var(--surface2); border:1px solid var(--border); color:var(--text); font-family:var(--font-body); font-size:0.85rem; padding:0.6rem 0.85rem; border-radius:8px; outline:none; transition:border 0.2s; width:100%; }
+  input:focus, select:focus, textarea:focus { border-color:var(--green); box-shadow:0 0 0 3px var(--green-glow); }
+  select option { background:var(--surface2); }
+  .err { font-size:0.72rem; color:var(--red); display:none; }
+  .err.show { display:block; }
+  .btn { background:var(--green); color:#fff; border:none; font-family:var(--font-body); font-weight:600; font-size:0.85rem; padding:0.7rem 1.5rem; border-radius:8px; cursor:pointer; transition:all 0.2s; }
+  .btn:hover { background:var(--green-dim); transform:translateY(-1px); }
+  .btn-outline { background:transparent; border:1px solid var(--border); color:var(--text); }
+  .btn-outline:hover { border-color:var(--green); color:var(--green); background:var(--green-glow); transform:translateY(-1px); }
+  .btn-red { background:var(--red); }
+  .btn-red:hover { background:#dc2626; }
+  .form-actions { display:flex; gap:0.75rem; margin-top:1.5rem; }
+  .success-msg { background:rgba(34,197,94,0.1); border:1px solid rgba(34,197,94,0.3); color:var(--green); padding:0.75rem 1rem; border-radius:8px; font-size:0.85rem; display:none; margin-top:1rem; }
+  .success-msg.show { display:block; }
+
+  /* LOGIN */
+  .login-wrap { min-height:calc(100vh - 64px); display:flex; align-items:center; justify-content:center; padding:2rem; }
+  .login-box { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:2.5rem; width:100%; max-width:420px; }
+  .login-logo { font-family:var(--font-head); font-size:1.8rem; color:var(--green); margin-bottom:0.5rem; }
+  .login-sub { color:var(--muted); font-size:0.85rem; margin-bottom:2rem; }
+  .login-tabs { display:flex; gap:0.5rem; margin-bottom:1.5rem; }
+  .login-tab { flex:1; padding:0.5rem; border-radius:6px; border:1px solid var(--border); background:none; color:var(--muted); font-family:var(--font-body); cursor:pointer; font-size:0.82rem; transition:all 0.2s; }
+  .login-tab.active { background:var(--green-glow); border-color:var(--green); color:var(--green); }
+
+  /* SECTION HEADERS */
+  .section-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:1.5rem; }
+  .section-head h2 { font-family:var(--font-head); font-size:1.4rem; }
+  .section-head p { color:var(--muted); font-size:0.82rem; margin-top:0.2rem; }
+
+  /* PROGRESS RING */
+  .ring-wrap { display:flex; align-items:center; gap:1.5rem; }
+  .ring-svg { flex-shrink:0; }
+  circle { transition:stroke-dashoffset 1.2s ease; }
+  .ring-info h3 { font-family:var(--font-head); font-size:1.1rem; }
+  .ring-info p { color:var(--muted); font-size:0.8rem; margin-top:0.2rem; }
+
+  /* TIMELINE */
+  .timeline { display:flex; flex-direction:column; gap:0; }
+  .tl-item { display:flex; gap:1rem; position:relative; }
+  .tl-left { display:flex; flex-direction:column; align-items:center; }
+  .tl-dot { width:10px; height:10px; border-radius:50%; background:var(--green); flex-shrink:0; margin-top:4px; }
+  .tl-dot.pending { background:var(--amber); }
+  .tl-line { width:2px; background:var(--border); flex:1; min-height:20px; }
+  .tl-content { padding-bottom:1.25rem; }
+  .tl-time { font-size:0.68rem; color:var(--muted); }
+  .tl-text { font-size:0.83rem; margin-top:0.2rem; }
+
+  /* MODAL */
+  .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:200; display:none; align-items:center; justify-content:center; }
+  .modal-overlay.open { display:flex; }
+  .modal { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:2rem; width:100%; max-width:520px; max-height:90vh; overflow-y:auto; }
+  .modal-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem; }
+  .modal-head h3 { font-family:var(--font-head); font-size:1.1rem; }
+  .close-btn { background:none; border:none; color:var(--muted); font-size:1.2rem; cursor:pointer; }
+
+  /* TABS */
+  .tab-bar { display:flex; gap:0.25rem; margin-bottom:1.5rem; border-bottom:1px solid var(--border); }
+  .tab { padding:0.5rem 1rem; border:none; background:none; color:var(--muted); font-family:var(--font-body); font-size:0.82rem; cursor:pointer; border-bottom:2px solid transparent; margin-bottom:-1px; transition:all 0.2s; }
+  .tab.active { color:var(--green); border-bottom-color:var(--green); }
+
+  /* NOTIFICATION */
+  .notif { position:fixed; bottom:1.5rem; right:1.5rem; background:var(--surface); border:1px solid var(--green); border-radius:10px; padding:0.85rem 1.25rem; font-size:0.83rem; color:var(--text); z-index:300; transform:translateY(100px); opacity:0; transition:all 0.35s; max-width:300px; }
+  .notif.show { transform:translateY(0); opacity:1; }
+  .notif-icon { color:var(--green); margin-right:0.5rem; }
+
+  /* SCHEMA VIEW */
+  .schema-table { background:var(--surface2); border:1px solid var(--border); border-radius:8px; overflow:hidden; margin-bottom:1rem; }
+  .schema-head { background:var(--bg); padding:0.6rem 1rem; font-size:0.75rem; text-transform:uppercase; color:var(--green); font-weight:700; border-bottom:1px solid var(--border); }
+  .schema-row { display:flex; gap:1rem; padding:0.45rem 1rem; border-bottom:1px solid #0d1810; font-size:0.78rem; }
+  .schema-row:last-child { border-bottom:none; }
+  .schema-pk { color:var(--amber); font-weight:600; }
+  .schema-fk { color:var(--blue); }
+  .schema-col { flex:2; }
+  .schema-type { flex:1.5; color:var(--muted); }
+  .schema-constraint { flex:1; color:var(--green); font-size:0.7rem; }
+
+  /* REPORT CHARTS */
+  .chart-bars { display:flex; align-items:flex-end; gap:0.6rem; height:120px; padding-top:1rem; }
+  .chart-bar-wrap { flex:1; display:flex; flex-direction:column; align-items:center; gap:0.3rem; }
+  .chart-bar-fill { width:100%; background:var(--green); border-radius:4px 4px 0 0; transition:height 1s ease; min-width:20px; }
+  .chart-bar-label { font-size:0.62rem; color:var(--muted); text-align:center; }
+  .chart-bar-val { font-size:0.65rem; color:var(--green); font-weight:600; }
+
+  .scrollable { max-height:340px; overflow-y:auto; }
+  .scrollable::-webkit-scrollbar { width:4px; }
+  .scrollable::-webkit-scrollbar-track { background:var(--bg); }
+  .scrollable::-webkit-scrollbar-thumb { background:var(--border); border-radius:2px; }
+</style>
+</head>
+<body>
+
+<!-- LOGIN MODAL -->
+<div id="loginModal" class="modal-overlay open">
+  <div class="modal" style="max-width:420px;">
+    <div class="login-logo">Agro<span style="color:var(--text)">WasteX</span></div>
+    <p class="login-sub">Intelligent Waste-to-Fertilizer Conversion & Monitoring System</p>
+    <div class="login-tabs">
+      <button class="login-tab active" onclick="switchLoginTab('admin')">Admin</button>
+      <button class="login-tab" onclick="switchLoginTab('farmer')">Farmer</button>
+      <button class="login-tab" onclick="switchLoginTab('operator')">Operator</button>
+    </div>
+    <div class="form-group" style="margin-bottom:1rem;">
+      <label>Username</label>
+      <input type="text" id="loginUser" placeholder="Enter username" value="admin">
+      <span class="err" id="loginUserErr">Username is required</span>
+    </div>
+    <div class="form-group" style="margin-bottom:1.5rem;">
+      <label>Password</label>
+      <input type="password" id="loginPass" placeholder="Enter password" value="admin123">
+      <span class="err" id="loginPassErr">Password is required</span>
+    </div>
+    <button class="btn" style="width:100%;" onclick="doLogin()">Login to AgroWasteX</button>
+    <p style="text-align:center;margin-top:1rem;font-size:0.75rem;color:var(--muted);">Demo: admin / admin123 · farmer / farmer123</p>
+  </div>
+</div>
+
+<!-- NAVBAR -->
+<nav id="mainNav" style="display:none;">
+  <div class="nav-logo">Agro<span>WasteX</span></div>
+  <div class="nav-links">
+    <button class="nav-btn active" onclick="showPage('dashboard')">Dashboard</button>
+    <button class="nav-btn" onclick="showPage('farmers')">Farmers</button>
+    <button class="nav-btn" onclick="showPage('waste')">Waste Entry</button>
+    <button class="nav-btn" onclick="showPage('batches')">Fertilizer Batches</button>
+    <button class="nav-btn" onclick="showPage('sensors')">Sensor Monitor</button>
+    <button class="nav-btn" onclick="showPage('reports')">Reports</button>
+    <button class="nav-btn" onclick="showPage('schema')">DB Schema</button>
+    <button class="nav-btn" onclick="doLogout()" style="color:var(--red);">Logout</button>
+  </div>
+  <div class="nav-user">Logged in as <strong id="navUser">Admin</strong></div>
+</nav>
+
+<!-- NOTIFICATION -->
+<div class="notif" id="notif"><span class="notif-icon">✓</span><span id="notifText"></span></div>
+
+<!-- ========== DASHBOARD ========== -->
+<div class="page active" id="page-dashboard">
+  <div class="dash-header">
+    <h1>Dashboard</h1>
+    <p>Real-time overview of AgroWasteX operations · <span class="live-dot"></span>Live data</p>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi green"><div class="kpi-label">Total Waste Collected</div><div class="kpi-val" id="kpi-waste">0 kg</div><div class="kpi-sub">This month</div></div>
+    <div class="kpi amber"><div class="kpi-label">Fertilizer Produced</div><div class="kpi-val" id="kpi-fert">0 kg</div><div class="kpi-sub">Total batches</div></div>
+    <div class="kpi blue"><div class="kpi-label">Active Farmers</div><div class="kpi-val" id="kpi-farmers">0</div><div class="kpi-sub">Registered</div></div>
+    <div class="kpi red"><div class="kpi-label">Sensor Alerts</div><div class="kpi-val" id="kpi-alerts">0</div><div class="kpi-sub">Needs attention</div></div>
+    <div class="kpi green"><div class="kpi-label">Conversion Rate</div><div class="kpi-val" id="kpi-rate">0%</div><div class="kpi-sub">Efficiency</div></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">📊 Top 3 Farmers by Waste Supplied</div>
+      <div class="bar-chart" id="topFarmerBars"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">⚡ Live Sensor Readings</div>
+      <div class="sensor-grid" id="liveSensors"></div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">📦 Recent Waste Collections</div>
+      <div class="scrollable">
+        <table>
+          <thead><tr><th>Date</th><th>Farmer</th><th>Type</th><th>Qty</th><th>Status</th></tr></thead>
+          <tbody id="recentWaste"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">🌱 Activity Timeline</div>
+      <div class="timeline" id="timeline"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== FARMERS ========== -->
+<div class="page" id="page-farmers">
+  <div class="section-head">
+    <div><h2>Farmer Management</h2><p>Register and manage farmers in the AgroWasteX network</p></div>
+    <button class="btn" onclick="openModal('farmerModal')">+ Add Farmer</button>
+  </div>
+  <div class="card">
+    <div style="display:flex;gap:1rem;margin-bottom:1rem;">
+      <input type="text" id="farmerSearch" placeholder="Search farmers..." oninput="renderFarmersTable()" style="max-width:300px;">
+      <select onchange="renderFarmersTable()" id="farmerFilter" style="max-width:180px;">
+        <option value="">All Regions</option>
+        <option>Telangana</option><option>Andhra Pradesh</option><option>Karnataka</option><option>Maharashtra</option>
+      </select>
+    </div>
+    <div class="scrollable">
+      <table>
+        <thead><tr><th>#</th><th>Name</th><th>Contact</th><th>Region</th><th>Waste Supplied</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody id="farmersTable"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ========== WASTE ENTRY ========== -->
+<div class="page" id="page-waste">
+  <div class="section-head">
+    <div><h2>Waste Collection Entry</h2><p>Log agricultural waste intake from farmers</p></div>
+    <button class="btn" onclick="openModal('wasteModal')">+ Log Waste</button>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">📋 All Waste Records</div>
+      <div class="scrollable">
+        <table>
+          <thead><tr><th>ID</th><th>Date</th><th>Farmer</th><th>Type</th><th>Qty (kg)</th><th>Status</th></tr></thead>
+          <tbody id="wasteTable"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">📈 Daily Fertilizer Output</div>
+      <div class="chart-bars" id="dailyOutputChart"></div>
+      <div style="margin-top:0.75rem;">
+        <table>
+          <thead><tr><th>Day</th><th>Waste In</th><th>Fertilizer Out</th><th>Rate</th></tr></thead>
+          <tbody id="dailyOutputTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== FERTILIZER BATCHES ========== -->
+<div class="page" id="page-batches">
+  <div class="section-head">
+    <div><h2>Fertilizer Batch Management</h2><p>Track waste-to-fertilizer conversions with ACID-compliant transactions</p></div>
+    <button class="btn" onclick="openModal('batchModal')">+ New Batch</button>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">🔄 Transaction Log (COMMIT/ROLLBACK)</div>
+      <div class="scrollable">
+        <table>
+          <thead><tr><th>TxID</th><th>Batch</th><th>Waste In</th><th>Fert Out</th><th>Status</th></tr></thead>
+          <tbody id="txTable"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">📊 Batch Progress</div>
+      <div id="batchProgress"></div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:1rem;">
+    <div class="card-title">📦 All Fertilizer Batches</div>
+    <div class="scrollable">
+      <table>
+        <thead><tr><th>Batch ID</th><th>Date</th><th>Waste Used</th><th>Fertilizer Produced</th><th>Type</th><th>Quality</th><th>Status</th></tr></thead>
+        <tbody id="batchesTable"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ========== SENSORS ========== -->
+<div class="page" id="page-sensors">
+  <div class="section-head">
+    <div><h2>Sensor Monitoring</h2><p>Real-time IoT sensor data from compost units · <span class="live-dot"></span>Auto-refreshing</p></div>
+  </div>
+  <div class="kpi-grid">
+    <div class="kpi green"><div class="kpi-label">Active Sensors</div><div class="kpi-val">8</div><div class="kpi-sub">Online</div></div>
+    <div class="kpi amber"><div class="kpi-label">Alerts</div><div class="kpi-val" id="sensorAlertKpi">0</div><div class="kpi-sub">Threshold breaches</div></div>
+    <div class="kpi blue"><div class="kpi-label">Last Update</div><div class="kpi-val" style="font-size:1.1rem;" id="lastUpdate">—</div><div class="kpi-sub">Timestamp</div></div>
+  </div>
+  <div class="grid-3">
+    <div class="card" id="sensorCard-temp">
+      <div class="card-title">🌡️ Temperature</div>
+      <div id="sensor-temp-display"></div>
+    </div>
+    <div class="card" id="sensorCard-humidity">
+      <div class="card-title">💧 Humidity</div>
+      <div id="sensor-humidity-display"></div>
+    </div>
+    <div class="card" id="sensorCard-ph">
+      <div class="card-title">⚗️ pH Level</div>
+      <div id="sensor-ph-display"></div>
+    </div>
+    <div class="card" id="sensorCard-ch4">
+      <div class="card-title">💨 Methane (CH₄)</div>
+      <div id="sensor-ch4-display"></div>
+    </div>
+    <div class="card" id="sensorCard-o2">
+      <div class="card-title">🔵 Oxygen (O₂)</div>
+      <div id="sensor-o2-display"></div>
+    </div>
+    <div class="card" id="sensorCard-weight">
+      <div class="card-title">⚖️ Weight</div>
+      <div id="sensor-weight-display"></div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:1rem;">
+    <div class="card-title">📋 Sensor Data Log (Last 20 readings)</div>
+    <div class="scrollable">
+      <table>
+        <thead><tr><th>Time</th><th>Unit</th><th>Temp (°C)</th><th>Humidity (%)</th><th>pH</th><th>CH₄ (ppm)</th><th>O₂ (%)</th><th>Status</th></tr></thead>
+        <tbody id="sensorLog"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ========== REPORTS ========== -->
+<div class="page" id="page-reports">
+  <div class="section-head">
+    <div><h2>Reports & Analytics</h2><p>Aggregate queries and business intelligence</p></div>
+  </div>
+  <div class="tab-bar">
+    <button class="tab active" onclick="switchReportTab('overview')">Overview</button>
+    <button class="tab" onclick="switchReportTab('farmers')">By Farmer</button>
+    <button class="tab" onclick="switchReportTab('wastetype')">By Waste Type</button>
+    <button class="tab" onclick="switchReportTab('monthly')">Monthly</button>
+  </div>
+  <div id="report-overview">
+    <div class="grid-2">
+      <div class="card"><div class="card-title">🏆 Top 3 Farmers – All Time</div><div class="bar-chart" id="rpt-top-farmers"></div></div>
+      <div class="card"><div class="card-title">🗑️ Waste Type Distribution</div><div class="bar-chart" id="rpt-waste-types"></div></div>
+    </div>
+    <div class="card" style="margin-top:1rem;"><div class="card-title">📊 Summary Statistics</div><table><thead><tr><th>Metric</th><th>Value</th><th>Unit</th></tr></thead><tbody id="rpt-summary"></tbody></table></div>
+  </div>
+  <div id="report-farmers" style="display:none;">
+    <div class="card"><div class="card-title">👨‍🌾 Farmer Contribution Report</div><div class="scrollable"><table><thead><tr><th>Rank</th><th>Farmer</th><th>Region</th><th>Waste (kg)</th><th>Collections</th><th>Avg per Visit</th><th>Share %</th></tr></thead><tbody id="rpt-farmer-table"></tbody></table></div></div>
+  </div>
+  <div id="report-wastetype" style="display:none;">
+    <div class="card"><div class="card-title">🗑️ Waste Type Analysis</div><div class="scrollable"><table><thead><tr><th>Waste Type</th><th>Total Collected</th><th>Avg Quantity</th><th>Batches</th><th>Fertilizer Yield</th></tr></thead><tbody id="rpt-wastetype-table"></tbody></table></div></div>
+  </div>
+  <div id="report-monthly" style="display:none;">
+    <div class="card"><div class="card-title">📅 Monthly Production Report</div><div class="scrollable"><table><thead><tr><th>Month</th><th>Waste In (kg)</th><th>Fertilizer Out (kg)</th><th>Conversion Rate</th><th>Active Farmers</th></tr></thead><tbody id="rpt-monthly-table"></tbody></table></div></div>
+  </div>
+</div>
+
+<!-- ========== DB SCHEMA ========== -->
+<div class="page" id="page-schema">
+  <div class="section-head">
+    <div><h2>Database Schema</h2><p>Normalized Relational Model (3NF) with SQL DDL</p></div>
+  </div>
+  <div class="tab-bar">
+    <button class="tab active" onclick="switchSchemaTab('erd')">ER Diagram</button>
+    <button class="tab" onclick="switchSchemaTab('tables')">Tables (3NF)</button>
+    <button class="tab" onclick="switchSchemaTab('ddl')">SQL DDL</button>
+    <button class="tab" onclick="switchSchemaTab('queries')">Sample Queries</button>
+  </div>
+  <div id="schema-erd">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">Entities & Relationships</div>
+        <svg width="100%" viewBox="0 0 480 400" style="font-family:var(--font-body);">
+          <!-- entities -->
+          <rect x="10" y="160" width="110" height="50" rx="6" fill="#111a15" stroke="#22c55e" stroke-width="1.5"/>
+          <text x="65" y="190" text-anchor="middle" fill="#22c55e" font-size="12" font-weight="700">FARMER</text>
+          <rect x="180" y="60" width="130" height="50" rx="6" fill="#111a15" stroke="#f59e0b" stroke-width="1.5"/>
+          <text x="245" y="90" text-anchor="middle" fill="#f59e0b" font-size="12" font-weight="700">WASTE_COLLECTION</text>
+          <rect x="180" y="260" width="130" height="50" rx="6" fill="#111a15" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="245" y="290" text-anchor="middle" fill="#3b82f6" font-size="12" font-weight="700">SENSOR_DATA</text>
+          <rect x="360" y="160" width="110" height="50" rx="6" fill="#111a15" stroke="#a855f7" stroke-width="1.5"/>
+          <text x="415" y="190" text-anchor="middle" fill="#a855f7" font-size="12" font-weight="700">FERT_BATCH</text>
+          <rect x="180" y="160" width="130" height="50" rx="6" fill="#111a15" stroke="#ef4444" stroke-width="1.5"/>
+          <text x="245" y="190" text-anchor="middle" fill="#ef4444" font-size="12" font-weight="700">USER_ACCOUNT</text>
+          <!-- lines -->
+          <line x1="120" y1="185" x2="180" y2="185" stroke="#1e3024" stroke-width="2"/>
+          <line x1="120" y1="185" x2="180" y2="85" stroke="#1e3024" stroke-width="2"/>
+          <line x1="120" y1="185" x2="180" y2="285" stroke="#1e3024" stroke-width="2"/>
+          <line x1="310" y1="85" x2="360" y2="185" stroke="#1e3024" stroke-width="2"/>
+          <line x1="310" y1="185" x2="360" y2="185" stroke="#1e3024" stroke-width="2"/>
+          <!-- labels -->
+          <text x="150" y="175" fill="#6b8f75" font-size="9">1</text>
+          <text x="172" y="100" fill="#6b8f75" font-size="9">M</text>
+          <text x="340" y="130" fill="#6b8f75" font-size="9">M</text>
+          <text x="350" y="183" fill="#6b8f75" font-size="9">1</text>
+        </svg>
+        <div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-top:0.5rem;">
+          <span class="badge badge-green">Farmer</span>
+          <span class="badge badge-amber">WasteCollection</span>
+          <span class="badge badge-blue">SensorData</span>
+          <span class="badge" style="background:rgba(168,85,247,0.15);color:#a855f7;">FertilizerBatch</span>
+          <span class="badge badge-red">UserAccount</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Relationships & Cardinality</div>
+        <table>
+          <thead><tr><th>From</th><th>To</th><th>Type</th><th>Key</th></tr></thead>
+          <tbody>
+            <tr><td>Farmer</td><td>WasteCollection</td><td><span class="badge badge-green">1:M</span></td><td>farmer_id FK</td></tr>
+            <tr><td>Farmer</td><td>SensorData</td><td><span class="badge badge-blue">1:M</span></td><td>farmer_id FK</td></tr>
+            <tr><td>WasteCollection</td><td>FertilizerBatch</td><td><span class="badge badge-amber">M:M</span></td><td>via junction</td></tr>
+            <tr><td>UserAccount</td><td>Farmer</td><td><span class="badge badge-red">1:1</span></td><td>user_id FK</td></tr>
+          </tbody>
+        </table>
+        <div style="margin-top:1rem;">
+          <div class="card-title">Functional Dependencies (3NF)</div>
+          <div style="font-size:0.78rem;line-height:1.8;color:var(--muted);">
+            farmer_id → name, contact, region, address<br>
+            collection_id → date, farmer_id, waste_type, qty, status<br>
+            sensor_id → unit_id, timestamp, temp, humidity, ph, ch4, o2<br>
+            batch_id → date, waste_used, fert_produced, quality<br>
+            user_id → username, role, farmer_id
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="schema-tables" style="display:none;">
+    <div class="grid-2">
+      <div>
+        <div class="schema-table">
+          <div class="schema-head">FARMER</div>
+          <div class="schema-row"><span class="schema-col schema-pk">farmer_id</span><span class="schema-type">INT AUTO_INC</span><span class="schema-constraint">PK</span></div>
+          <div class="schema-row"><span class="schema-col">name</span><span class="schema-type">VARCHAR(100)</span><span class="schema-constraint">NOT NULL</span></div>
+          <div class="schema-row"><span class="schema-col">contact</span><span class="schema-type">VARCHAR(15)</span><span class="schema-constraint">UNIQUE</span></div>
+          <div class="schema-row"><span class="schema-col">region</span><span class="schema-type">VARCHAR(50)</span><span class="schema-constraint"></span></div>
+          <div class="schema-row"><span class="schema-col">address</span><span class="schema-type">TEXT</span><span class="schema-constraint"></span></div>
+          <div class="schema-row"><span class="schema-col">registered_at</span><span class="schema-type">DATETIME</span><span class="schema-constraint">DEFAULT NOW()</span></div>
+          <div class="schema-row"><span class="schema-col">status</span><span class="schema-type">ENUM</span><span class="schema-constraint">active/inactive</span></div>
+        </div>
+        <div class="schema-table">
+          <div class="schema-head">WASTE_COLLECTION</div>
+          <div class="schema-row"><span class="schema-col schema-pk">collection_id</span><span class="schema-type">INT AUTO_INC</span><span class="schema-constraint">PK</span></div>
+          <div class="schema-row"><span class="schema-col schema-fk">farmer_id</span><span class="schema-type">INT</span><span class="schema-constraint">FK → FARMER</span></div>
+          <div class="schema-row"><span class="schema-col">collection_date</span><span class="schema-type">DATE</span><span class="schema-constraint">NOT NULL</span></div>
+          <div class="schema-row"><span class="schema-col">waste_type</span><span class="schema-type">VARCHAR(50)</span><span class="schema-constraint">NOT NULL</span></div>
+          <div class="schema-row"><span class="schema-col">quantity_kg</span><span class="schema-type">DECIMAL(10,2)</span><span class="schema-constraint">CHECK > 0</span></div>
+          <div class="schema-row"><span class="schema-col">status</span><span class="schema-type">ENUM</span><span class="schema-constraint">pending/processed</span></div>
+        </div>
+        <div class="schema-table">
+          <div class="schema-head">USER_ACCOUNT</div>
+          <div class="schema-row"><span class="schema-col schema-pk">user_id</span><span class="schema-type">INT AUTO_INC</span><span class="schema-constraint">PK</span></div>
+          <div class="schema-row"><span class="schema-col">username</span><span class="schema-type">VARCHAR(50)</span><span class="schema-constraint">UNIQUE NOT NULL</span></div>
+          <div class="schema-row"><span class="schema-col">password_hash</span><span class="schema-type">VARCHAR(255)</span><span class="schema-constraint">NOT NULL</span></div>
+          <div class="schema-row"><span class="schema-col">role</span><span class="schema-type">ENUM</span><span class="schema-constraint">admin/farmer/operator</span></div>
+          <div class="schema-row"><span class="schema-col schema-fk">farmer_id</span><span class="schema-type">INT</span><span class="schema-constraint">FK → FARMER</span></div>
+        </div>
+      </div>
+      <div>
+        <div class="schema-table">
+          <div class="schema-head">FERTILIZER_BATCH</div>
+          <div class="schema-row"><span class="schema-col schema-pk">batch_id</span><span class="schema-type">INT AUTO_INC</span><span class="schema-constraint">PK</span></div>
+          <div class="schema-row"><span class="schema-col">batch_date</span><span class="schema-type">DATE</span><span class="schema-constraint">NOT NULL</span></div>
+          <div class="schema-row"><span class="schema-col">waste_used_kg</span><span class="schema-type">DECIMAL(10,2)</span><span class="schema-constraint">NOT NULL</span></div>
+          <div class="schema-row"><span class="schema-col">fert_produced_kg</span><span class="schema-type">DECIMAL(10,2)</span><span class="schema-constraint">NOT NULL</span></div>
+          <div class="schema-row"><span class="schema-col">fertilizer_type</span><span class="schema-type">VARCHAR(50)</span><span class="schema-constraint"></span></div>
+          <div class="schema-row"><span class="schema-col">quality_grade</span><span class="schema-type">ENUM</span><span class="schema-constraint">A/B/C</span></div>
+          <div class="schema-row"><span class="schema-col">status</span><span class="schema-type">ENUM</span><span class="schema-constraint">processing/complete</span></div>
+        </div>
+        <div class="schema-table">
+          <div class="schema-head">SENSOR_DATA</div>
+          <div class="schema-row"><span class="schema-col schema-pk">sensor_id</span><span class="schema-type">INT AUTO_INC</span><span class="schema-constraint">PK</span></div>
+          <div class="schema-row"><span class="schema-col">unit_id</span><span class="schema-type">VARCHAR(20)</span><span class="schema-constraint">NOT NULL</span></div>
+          <div class="schema-row"><span class="schema-col">recorded_at</span><span class="schema-type">DATETIME</span><span class="schema-constraint">DEFAULT NOW()</span></div>
+          <div class="schema-row"><span class="schema-col">temperature</span><span class="schema-type">DECIMAL(5,2)</span><span class="schema-constraint"></span></div>
+          <div class="schema-row"><span class="schema-col">humidity</span><span class="schema-type">DECIMAL(5,2)</span><span class="schema-constraint"></span></div>
+          <div class="schema-row"><span class="schema-col">ph_level</span><span class="schema-type">DECIMAL(4,2)</span><span class="schema-constraint">CHECK 0-14</span></div>
+          <div class="schema-row"><span class="schema-col">methane_ppm</span><span class="schema-type">DECIMAL(8,2)</span><span class="schema-constraint"></span></div>
+          <div class="schema-row"><span class="schema-col">oxygen_pct</span><span class="schema-type">DECIMAL(5,2)</span><span class="schema-constraint"></span></div>
+        </div>
+        <div class="schema-table">
+          <div class="schema-head">BATCH_WASTE (Junction M:M)</div>
+          <div class="schema-row"><span class="schema-col schema-fk">batch_id</span><span class="schema-type">INT</span><span class="schema-constraint">FK → BATCH</span></div>
+          <div class="schema-row"><span class="schema-col schema-fk">collection_id</span><span class="schema-type">INT</span><span class="schema-constraint">FK → WASTE</span></div>
+          <div class="schema-row"><span class="schema-col">contribution_kg</span><span class="schema-type">DECIMAL(10,2)</span><span class="schema-constraint"></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="schema-ddl" style="display:none;">
+    <div class="card">
+      <div class="card-title">SQL DDL Script</div>
+      <pre style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:1rem;font-size:0.75rem;overflow-x:auto;color:#a3e0b5;line-height:1.6;max-height:500px;overflow-y:auto;">-- AgroWasteX Database DDL Script
+-- MySQL 8.0+ / PostgreSQL Compatible
+
+CREATE DATABASE IF NOT EXISTS agrowastex;
+USE agrowastex;
+
+-- 1. USER_ACCOUNT Table
+CREATE TABLE user_account (
+  user_id      INT AUTO_INCREMENT PRIMARY KEY,
+  username     VARCHAR(50)  NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  role         ENUM('admin','farmer','operator') DEFAULT 'farmer',
+  farmer_id    INT,
+  created_at   DATETIME DEFAULT NOW()
+);
+
+-- 2. FARMER Table
+CREATE TABLE farmer (
+  farmer_id    INT AUTO_INCREMENT PRIMARY KEY,
+  name         VARCHAR(100) NOT NULL,
+  contact      VARCHAR(15)  UNIQUE,
+  region       VARCHAR(50),
+  address      TEXT,
+  registered_at DATETIME DEFAULT NOW(),
+  status       ENUM('active','inactive') DEFAULT 'active'
+);
+
+-- 3. WASTE_COLLECTION Table
+CREATE TABLE waste_collection (
+  collection_id  INT AUTO_INCREMENT PRIMARY KEY,
+  farmer_id      INT          NOT NULL,
+  collection_date DATE        NOT NULL,
+  waste_type     VARCHAR(50)  NOT NULL,
+  quantity_kg    DECIMAL(10,2) CHECK (quantity_kg > 0),
+  notes          TEXT,
+  status         ENUM('pending','processed','rejected') DEFAULT 'pending',
+  FOREIGN KEY (farmer_id) REFERENCES farmer(farmer_id) ON DELETE RESTRICT
+);
+
+-- 4. FERTILIZER_BATCH Table
+CREATE TABLE fertilizer_batch (
+  batch_id        INT AUTO_INCREMENT PRIMARY KEY,
+  batch_date      DATE          NOT NULL,
+  waste_used_kg   DECIMAL(10,2) NOT NULL,
+  fert_produced_kg DECIMAL(10,2) NOT NULL,
+  fertilizer_type VARCHAR(50),
+  quality_grade   ENUM('A','B','C'),
+  status          ENUM('processing','complete','failed') DEFAULT 'processing',
+  created_at      DATETIME DEFAULT NOW()
+);
+
+-- 5. BATCH_WASTE Junction Table (M:M)
+CREATE TABLE batch_waste (
+  batch_id       INT NOT NULL,
+  collection_id  INT NOT NULL,
+  contribution_kg DECIMAL(10,2),
+  PRIMARY KEY (batch_id, collection_id),
+  FOREIGN KEY (batch_id)      REFERENCES fertilizer_batch(batch_id),
+  FOREIGN KEY (collection_id) REFERENCES waste_collection(collection_id)
+);
+
+-- 6. SENSOR_DATA Table
+CREATE TABLE sensor_data (
+  sensor_id    INT AUTO_INCREMENT PRIMARY KEY,
+  unit_id      VARCHAR(20) NOT NULL,
+  recorded_at  DATETIME DEFAULT NOW(),
+  temperature  DECIMAL(5,2),
+  humidity     DECIMAL(5,2),
+  ph_level     DECIMAL(4,2) CHECK (ph_level BETWEEN 0 AND 14),
+  methane_ppm  DECIMAL(8,2),
+  oxygen_pct   DECIMAL(5,2)
+);
+
+-- Foreign Key back-reference
+ALTER TABLE user_account
+  ADD CONSTRAINT fk_user_farmer
+  FOREIGN KEY (farmer_id) REFERENCES farmer(farmer_id);
+
+-- ============================================================
+-- SAMPLE TRANSACTION: Waste-to-Fertilizer Conversion
+-- Demonstrates ACID compliance with COMMIT/ROLLBACK
+-- ============================================================
+START TRANSACTION;
+
+-- Debit: Mark waste collections as processed
+UPDATE waste_collection 
+SET status = 'processed' 
+WHERE collection_id IN (1,2,3);
+
+-- Credit: Create new fertilizer batch
+INSERT INTO fertilizer_batch (batch_date, waste_used_kg, fert_produced_kg, fertilizer_type, quality_grade, status)
+VALUES (CURDATE(), 500.00, 320.00, 'Organic Compost', 'A', 'complete');
+
+-- Link waste to batch
+INSERT INTO batch_waste VALUES (LAST_INSERT_ID(), 1, 200.00);
+INSERT INTO batch_waste VALUES (LAST_INSERT_ID(), 2, 150.00);
+INSERT INTO batch_waste VALUES (LAST_INSERT_ID(), 3, 150.00);
+
+-- If all checks pass:
+COMMIT;
+-- On error: ROLLBACK;</pre>
+    </div>
+  </div>
+  <div id="schema-queries" style="display:none;">
+    <div class="card">
+      <div class="card-title">Sample SQL Queries</div>
+      <pre style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:1rem;font-size:0.75rem;overflow-x:auto;color:#a3e0b5;line-height:1.7;max-height:500px;overflow-y:auto;">-- Q1: List all waste types collected
+SELECT DISTINCT waste_type, COUNT(*) as collections, SUM(quantity_kg) as total_kg
+FROM waste_collection
+GROUP BY waste_type
+ORDER BY total_kg DESC;
+
+-- Q2: Daily fertilizer output
+SELECT batch_date, SUM(waste_used_kg) as waste_in, SUM(fert_produced_kg) as fert_out,
+       ROUND(SUM(fert_produced_kg)/SUM(waste_used_kg)*100, 2) as efficiency_pct
+FROM fertilizer_batch
+WHERE status = 'complete'
+GROUP BY batch_date
+ORDER BY batch_date DESC;
+
+-- Q3: Top 3 farmers by waste supplied
+SELECT f.farmer_id, f.name, f.region,
+       COUNT(wc.collection_id) as total_visits,
+       SUM(wc.quantity_kg) as total_kg
+FROM farmer f
+JOIN waste_collection wc ON f.farmer_id = wc.farmer_id
+GROUP BY f.farmer_id, f.name, f.region
+ORDER BY total_kg DESC
+LIMIT 3;
+
+-- Q4: Nested subquery – farmers above average waste supplied
+SELECT name, region,
+       (SELECT SUM(quantity_kg) FROM waste_collection WHERE farmer_id = f.farmer_id) as total_supplied
+FROM farmer f
+WHERE (SELECT SUM(quantity_kg) FROM waste_collection WHERE farmer_id = f.farmer_id)
+      > (SELECT AVG(qty_sum) FROM (SELECT SUM(quantity_kg) AS qty_sum FROM waste_collection GROUP BY farmer_id) t);
+
+-- Q5: Sensor readings with alert thresholds
+SELECT unit_id, recorded_at, temperature, humidity, ph_level,
+       CASE WHEN temperature > 65 THEN 'HIGH_TEMP'
+            WHEN ph_level < 5.5 OR ph_level > 8.5 THEN 'PH_ALERT'
+            WHEN methane_ppm > 1000 THEN 'METHANE_ALERT'
+            ELSE 'NORMAL' END AS alert_status
+FROM sensor_data
+ORDER BY recorded_at DESC
+LIMIT 20;
+
+-- Q6: Monthly report – aggregate
+SELECT DATE_FORMAT(wc.collection_date,'%Y-%m') as month,
+       COUNT(DISTINCT wc.farmer_id) as active_farmers,
+       SUM(wc.quantity_kg) as waste_collected,
+       SUM(fb.fert_produced_kg) as fertilizer_produced
+FROM waste_collection wc
+LEFT JOIN batch_waste bw ON wc.collection_id = bw.collection_id
+LEFT JOIN fertilizer_batch fb ON bw.batch_id = fb.batch_id
+GROUP BY month
+ORDER BY month DESC;</pre>
+    </div>
+  </div>
+</div>
+
+<!-- ======== MODALS ======== -->
+<!-- FARMER MODAL -->
+<div class="modal-overlay" id="farmerModal">
+  <div class="modal">
+    <div class="modal-head"><h3>Add New Farmer</h3><button class="close-btn" onclick="closeModal('farmerModal')">✕</button></div>
+    <div class="form-grid">
+      <div class="form-group"><label>Full Name *</label><input id="f_name" placeholder="e.g. Raju Reddy"><span class="err" id="f_name_err">Required</span></div>
+      <div class="form-group"><label>Contact Number *</label><input id="f_contact" placeholder="10-digit mobile"><span class="err" id="f_contact_err">Valid 10-digit number required</span></div>
+      <div class="form-group"><label>Region</label><select id="f_region"><option>Telangana</option><option>Andhra Pradesh</option><option>Karnataka</option><option>Maharashtra</option></select></div>
+      <div class="form-group"><label>Status</label><select id="f_status"><option>active</option><option>inactive</option></select></div>
+      <div class="form-group full"><label>Address</label><textarea id="f_address" rows="2" placeholder="Village, Mandal, District"></textarea></div>
+    </div>
+    <div class="form-actions"><button class="btn" onclick="addFarmer()">Add Farmer</button><button class="btn btn-outline" onclick="closeModal('farmerModal')">Cancel</button></div>
+    <div class="success-msg" id="farmerSuccess">✓ Farmer registered successfully!</div>
+  </div>
+</div>
+
+<!-- WASTE MODAL -->
+<div class="modal-overlay" id="wasteModal">
+  <div class="modal">
+    <div class="modal-head"><h3>Log Waste Collection</h3><button class="close-btn" onclick="closeModal('wasteModal')">✕</button></div>
+    <div class="form-grid">
+      <div class="form-group"><label>Farmer *</label><select id="w_farmer"><option value="">-- Select Farmer --</option></select><span class="err" id="w_farmer_err">Select a farmer</span></div>
+      <div class="form-group"><label>Date *</label><input type="date" id="w_date"><span class="err" id="w_date_err">Required</span></div>
+      <div class="form-group"><label>Waste Type *</label><select id="w_type"><option>Crop Residue</option><option>Animal Dung</option><option>Food Waste</option><option>Green Leaves</option><option>Wood Chips</option><option>Rice Husk</option></select></div>
+      <div class="form-group"><label>Quantity (kg) *</label><input type="number" id="w_qty" placeholder="e.g. 150" min="1"><span class="err" id="w_qty_err">Must be > 0</span></div>
+      <div class="form-group full"><label>Notes</label><textarea id="w_notes" rows="2" placeholder="Additional observations"></textarea></div>
+    </div>
+    <div class="form-actions"><button class="btn" onclick="addWaste()">Log Collection</button><button class="btn btn-outline" onclick="closeModal('wasteModal')">Cancel</button></div>
+    <div class="success-msg" id="wasteSuccess">✓ Waste collection logged successfully!</div>
+  </div>
+</div>
+
+<!-- BATCH MODAL -->
+<div class="modal-overlay" id="batchModal">
+  <div class="modal">
+    <div class="modal-head"><h3>Create Fertilizer Batch</h3><button class="close-btn" onclick="closeModal('batchModal')">✕</button></div>
+    <div class="form-grid">
+      <div class="form-group"><label>Date *</label><input type="date" id="b_date"><span class="err" id="b_date_err">Required</span></div>
+      <div class="form-group"><label>Waste Used (kg) *</label><input type="number" id="b_waste" placeholder="e.g. 500" min="1"><span class="err" id="b_waste_err">Must be > 0</span></div>
+      <div class="form-group"><label>Fertilizer Produced (kg) *</label><input type="number" id="b_fert" placeholder="e.g. 320" min="1"><span class="err" id="b_fert_err">Must be > 0</span></div>
+      <div class="form-group"><label>Fertilizer Type</label><select id="b_type"><option>Organic Compost</option><option>Vermicompost</option><option>Biogas Slurry</option><option>NPK Blend</option></select></div>
+      <div class="form-group"><label>Quality Grade</label><select id="b_quality"><option>A</option><option>B</option><option>C</option></select></div>
+      <div class="form-group"><label>Status</label><select id="b_status"><option>complete</option><option>processing</option><option>failed</option></select></div>
+    </div>
+    <div class="form-actions"><button class="btn" onclick="addBatch()">Create Batch (COMMIT)</button><button class="btn btn-red" onclick="simulateRollback()">Simulate ROLLBACK</button><button class="btn btn-outline" onclick="closeModal('batchModal')">Cancel</button></div>
+    <div class="success-msg" id="batchSuccess">✓ Transaction COMMITTED – Batch created!</div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// DATA STORE (in-memory DB simulation)
+// ============================================================
+const DB = {
+  session: null,
+  farmers: [
+    {id:1, name:'Raju Reddy', contact:'9876543210', region:'Telangana', address:'Warangal, Telangana', status:'active'},
+    {id:2, name:'Savita Patil', contact:'9123456780', region:'Maharashtra', address:'Pune, Maharashtra', status:'active'},
+    {id:3, name:'Krishnaiah M.', contact:'9988776655', region:'Andhra Pradesh', address:'Guntur, AP', status:'active'},
+    {id:4, name:'Lakshmi Devi', contact:'9012345678', region:'Karnataka', address:'Mysuru, Karnataka', status:'inactive'},
+    {id:5, name:'Suresh Goud', contact:'9876001122', region:'Telangana', address:'Nizamabad, Telangana', status:'active'},
+  ],
+  nextFarmerId: 6,
+  wastes: [
+    {id:1, farmer_id:1, date:'2026-03-01', type:'Crop Residue', qty:320, notes:'Post-harvest', status:'processed'},
+    {id:2, farmer_id:2, date:'2026-03-02', type:'Animal Dung', qty:210, notes:'Cattle waste', status:'processed'},
+    {id:3, farmer_id:3, date:'2026-03-03', type:'Green Leaves', qty:180, notes:'', status:'pending'},
+    {id:4, farmer_id:1, date:'2026-03-05', type:'Rice Husk', qty:150, notes:'', status:'processed'},
+    {id:5, farmer_id:5, date:'2026-03-07', type:'Food Waste', qty:90, notes:'', status:'pending'},
+    {id:6, farmer_id:2, date:'2026-03-08', type:'Wood Chips', qty:260, notes:'Sawmill', status:'processed'},
+    {id:7, farmer_id:3, date:'2026-03-10', type:'Crop Residue', qty:200, notes:'', status:'pending'},
+    {id:8, farmer_id:4, date:'2026-03-11', type:'Animal Dung', qty:140, notes:'', status:'processed'},
+  ],
+  nextWasteId: 9,
+  batches: [
+    {id:1, date:'2026-03-02', wasteUsed:530, fertProd:342, type:'Organic Compost', quality:'A', status:'complete'},
+    {id:2, date:'2026-03-05', wasteUsed:360, fertProd:228, type:'Vermicompost', quality:'B', status:'complete'},
+    {id:3, date:'2026-03-09', wasteUsed:260, fertProd:159, type:'Biogas Slurry', quality:'A', status:'complete'},
+    {id:4, date:'2026-03-11', wasteUsed:140, fertProd:89, type:'NPK Blend', quality:'B', status:'processing'},
+  ],
+  nextBatchId: 5,
+  transactions: [
+    {id:'TX001', batchId:1, wasteIn:530, fertOut:342, status:'COMMITTED'},
+    {id:'TX002', batchId:2, wasteIn:360, fertOut:228, status:'COMMITTED'},
+    {id:'TX003', batchId:3, wasteIn:260, fertOut:159, status:'COMMITTED'},
+    {id:'TX004', batchId:4, wasteIn:140, fertOut:89, status:'COMMITTED'},
+  ],
+  nextTxId: 5,
+  sensorLog: [],
+};
+
+// ============================================================
+// AUTH
+// ============================================================
+const USERS = {admin:'admin123', farmer:'farmer123', operator:'op123'};
+let loginRole = 'admin';
+
+function switchLoginTab(role) {
+  loginRole = role;
+  document.querySelectorAll('.login-tab').forEach((t,i)=>t.classList.remove('active'));
+  event.target.classList.add('active');
+}
+
+function doLogin() {
+  const u = document.getElementById('loginUser').value.trim();
+  const p = document.getElementById('loginPass').value.trim();
+  let ok = true;
+  if(!u) { showErr('loginUserErr', true); ok=false; } else showErr('loginUserErr', false);
+  if(!p) { showErr('loginPassErr', true); ok=false; } else showErr('loginPassErr', false);
+  if(!ok) return;
+  if(USERS[u] && USERS[u]===p) {
+    DB.session = {user:u, role:loginRole};
+    document.getElementById('loginModal').classList.remove('open');
+    document.getElementById('mainNav').style.display='flex';
+    document.getElementById('navUser').textContent = u.charAt(0).toUpperCase()+u.slice(1)+' ('+loginRole+')';
+    showPage('dashboard');
+    initAll();
+  } else {
+    showErr('loginPassErr', true);
+    document.getElementById('loginPassErr').textContent = 'Invalid credentials';
+  }
+}
+
+function doLogout() {
+  DB.session = null;
+  document.getElementById('mainNav').style.display='none';
+  document.getElementById('loginModal').classList.add('open');
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+}
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  event && event.target && event.target.classList.add('active');
+  renderPage(id);
+}
+
+function renderPage(id) {
+  if(id==='dashboard') renderDashboard();
+  if(id==='farmers') renderFarmersTable();
+  if(id==='waste') { renderWasteTable(); renderDailyChart(); }
+  if(id==='batches') { renderBatchesTable(); renderTxTable(); renderBatchProgress(); }
+  if(id==='reports') renderReports();
+}
+
+// ============================================================
+// DASHBOARD
+// ============================================================
+function renderDashboard() {
+  const totalWaste = DB.wastes.reduce((s,w)=>s+w.qty,0);
+  const totalFert = DB.batches.reduce((s,b)=>s+b.fertProd,0);
+  const alerts = DB.sensorLog.filter(s=>s.alert!=='NORMAL').length;
+  const rate = totalWaste>0 ? Math.round(totalFert/totalWaste*100) : 0;
+  document.getElementById('kpi-waste').textContent = totalWaste.toLocaleString()+' kg';
+  document.getElementById('kpi-fert').textContent = totalFert.toLocaleString()+' kg';
+  document.getElementById('kpi-farmers').textContent = DB.farmers.filter(f=>f.status==='active').length;
+  document.getElementById('kpi-alerts').textContent = Math.min(alerts,3);
+  document.getElementById('kpi-rate').textContent = rate+'%';
+
+  // Top farmers bar
+  const farmerTotals = DB.farmers.map(f=>({
+    name:f.name.split(' ')[0], total:DB.wastes.filter(w=>w.farmer_id===f.id).reduce((s,w)=>s+w.qty,0)
+  })).sort((a,b)=>b.total-a.total).slice(0,5);
+  const maxVal = farmerTotals[0]?.total||1;
+  document.getElementById('topFarmerBars').innerHTML = farmerTotals.map(f=>`
+    <div class="bar-row">
+      <span class="bar-label">${f.name}</span>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.round(f.total/maxVal*100)}%;background:var(--green);">${f.total}</div></div>
+      <span class="bar-num">${f.total} kg</span>
+    </div>`).join('');
+
+  // Recent waste
+  const recent = [...DB.wastes].reverse().slice(0,6);
+  document.getElementById('recentWaste').innerHTML = recent.map(w=>{
+    const f = DB.farmers.find(x=>x.id===w.farmer_id);
+    return `<tr><td>${w.date}</td><td>${f?f.name.split(' ')[0]:'?'}</td><td>${w.type}</td><td>${w.qty} kg</td><td>${badge(w.status)}</td></tr>`;
+  }).join('');
+
+  // Timeline
+  const events = [
+    {time:'Today 09:30', text:'Batch #'+DB.batches.length+' created', done:true},
+    {time:'Today 08:15', text:'Sensor alert: CH₄ spike Unit-2', done:false},
+    {time:'Yesterday', text:DB.wastes.length+' waste collections logged', done:true},
+    {time:'Mar 10', text:'New farmer registered: Suresh Goud', done:true},
+    {time:'Mar 09', text:'Batch #3 completed – 159 kg fertilizer', done:true},
+  ];
+  document.getElementById('timeline').innerHTML = events.map((e,i)=>`
+    <div class="tl-item">
+      <div class="tl-left"><div class="tl-dot ${e.done?'':'pending'}"></div>${i<events.length-1?'<div class="tl-line"></div>':''}</div>
+      <div class="tl-content"><div class="tl-time">${e.time}</div><div class="tl-text">${e.text}</div></div>
+    </div>`).join('');
+
+  renderLiveSensors();
+}
+
+// ============================================================
+// SENSORS
+// ============================================================
+function genSensor() {
+  return {
+    temp: (45+Math.random()*30).toFixed(1),
+    humidity: (50+Math.random()*35).toFixed(1),
+    ph: (5.5+Math.random()*3).toFixed(2),
+    ch4: (200+Math.random()*900).toFixed(0),
+    o2: (15+Math.random()*8).toFixed(1),
+    weight: (800+Math.random()*400).toFixed(0),
+  };
+}
+
+let sensorData = genSensor();
+
+function renderLiveSensors() {
+  sensorData = genSensor();
+  const items = [
+    {key:'temp',label:'Temperature',val:sensorData.temp,unit:'°C',color: sensorData.temp>65?'var(--red)':'var(--green)'},
+    {key:'humidity',label:'Humidity',val:sensorData.humidity,unit:'%',color:'var(--blue)'},
+    {key:'ph',label:'pH Level',val:sensorData.ph,unit:'pH',color:(sensorData.ph<5.5||sensorData.ph>8.5)?'var(--red)':'var(--amber)'},
+    {key:'ch4',label:'CH₄',val:sensorData.ch4,unit:'ppm',color:sensorData.ch4>1000?'var(--red)':'var(--amber)'},
+    {key:'o2',label:'O₂',val:sensorData.o2,unit:'%',color:'var(--blue)'},
+    {key:'weight',label:'Weight',val:sensorData.weight,unit:'kg',color:'var(--green)'},
+  ];
+  document.getElementById('liveSensors').innerHTML = items.map(i=>`
+    <div class="sensor-item">
+      <div class="sensor-name">${i.label}</div>
+      <div class="sensor-val" style="color:${i.color}">${i.val}</div>
+      <div class="sensor-unit">${i.unit}</div>
+    </div>`).join('');
+}
+
+function renderSensorPage() {
+  const s = genSensor();
+  const now = new Date().toLocaleTimeString();
+  document.getElementById('lastUpdate').textContent = now;
+
+  const defs = [
+    {id:'temp',range:'40–70°C',val:s.temp,unit:'°C',ok:s.temp<=65},
+    {id:'humidity',range:'55–85%',val:s.humidity,unit:'%',ok:s.humidity>=55&&s.humidity<=85},
+    {id:'ph',range:'5.5–8.5',val:s.ph,unit:'pH',ok:s.ph>=5.5&&s.ph<=8.5},
+    {id:'ch4',range:'< 1000 ppm',val:s.ch4,unit:'ppm',ok:s.ch4<1000},
+    {id:'o2',range:'17–23%',val:s.o2,unit:'%',ok:s.o2>=17&&s.o2<=23},
+    {id:'weight',range:'> 500 kg',val:s.weight,unit:'kg',ok:s.weight>500},
+  ];
+
+  let alertCount = 0;
+  defs.forEach(d=>{
+    if(!d.ok) alertCount++;
+    const el = document.getElementById('sensor-'+d.id+'-display');
+    if(el) el.innerHTML = `
+      <div style="text-align:center;padding:0.5rem 0;">
+        <div style="font-family:var(--font-head);font-size:2.5rem;color:${d.ok?'var(--green)':'var(--red)'};">${d.val}</div>
+        <div style="font-size:0.7rem;color:var(--muted);margin-top:0.2rem;">${d.unit} · Range: ${d.range}</div>
+        <div style="margin-top:0.5rem;">${d.ok?'<span class="badge badge-green">NORMAL</span>':'<span class="badge badge-red">⚠ ALERT</span>'}</div>
+      </div>`;
+  });
+  document.getElementById('sensorAlertKpi').textContent = alertCount;
+
+  // Log entry
+  const alert = (!defs[0].ok?'HIGH_TEMP':!defs[2].ok?'PH_ALERT':!defs[3].ok?'METHANE_ALERT':'NORMAL');
+  const logEntry = {time:now, unit:'Unit-'+Math.ceil(Math.random()*4), temp:s.temp, humidity:s.humidity, ph:s.ph, ch4:s.ch4, o2:s.o2, alert};
+  DB.sensorLog.unshift(logEntry);
+  if(DB.sensorLog.length>20) DB.sensorLog.pop();
+
+  const tbody = document.getElementById('sensorLog');
+  if(tbody) tbody.innerHTML = DB.sensorLog.map(l=>`
+    <tr><td>${l.time}</td><td>${l.unit}</td><td>${l.temp}</td><td>${l.humidity}</td><td>${l.ph}</td><td>${l.ch4}</td><td>${l.o2}</td><td>${badgeAlert(l.alert)}</td></tr>`).join('');
+}
+
+function badgeAlert(a) {
+  if(a==='NORMAL') return '<span class="badge badge-green">NORMAL</span>';
+  return `<span class="badge badge-red">${a}</span>`;
+}
+
+// ============================================================
+// FARMERS
+// ============================================================
+function renderFarmersTable() {
+  const search = (document.getElementById('farmerSearch')?.value||'').toLowerCase();
+  const region = document.getElementById('farmerFilter')?.value||'';
+  const filtered = DB.farmers.filter(f=>
+    (!search || f.name.toLowerCase().includes(search) || f.contact.includes(search)) &&
+    (!region || f.region===region)
+  );
+  document.getElementById('farmersTable').innerHTML = filtered.map(f=>{
+    const totalWaste = DB.wastes.filter(w=>w.farmer_id===f.id).reduce((s,w)=>s+w.qty,0);
+    return `<tr>
+      <td>${f.id}</td><td><strong>${f.name}</strong></td><td>${f.contact}</td>
+      <td>${f.region}</td><td>${totalWaste} kg</td><td>${badge(f.status)}</td>
+      <td><button class="btn btn-outline" style="padding:0.25rem 0.6rem;font-size:0.72rem;" onclick="deleteFarmer(${f.id})">Remove</button></td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);">No farmers found</td></tr>';
+}
+
+function addFarmer() {
+  const name = document.getElementById('f_name').value.trim();
+  const contact = document.getElementById('f_contact').value.trim();
+  let ok = true;
+  if(!name) { showErr('f_name_err',true); ok=false; } else showErr('f_name_err',false);
+  if(!/^\d{10}$/.test(contact)) { showErr('f_contact_err',true); ok=false; } else showErr('f_contact_err',false);
+  if(!ok) return;
+  DB.farmers.push({
+    id:DB.nextFarmerId++, name, contact,
+    region:document.getElementById('f_region').value,
+    address:document.getElementById('f_address').value,
+    status:document.getElementById('f_status').value
+  });
+  document.getElementById('farmerSuccess').classList.add('show');
+  setTimeout(()=>{ closeModal('farmerModal'); document.getElementById('farmerSuccess').classList.remove('show'); },1200);
+  showNotif('Farmer '+name+' registered!');
+  renderFarmersTable();
+  populateFarmerDropdowns();
+}
+
+function deleteFarmer(id) {
+  DB.farmers = DB.farmers.filter(f=>f.id!==id);
+  renderFarmersTable();
+  showNotif('Farmer removed');
+}
+
+function populateFarmerDropdowns() {
+  const sel = document.getElementById('w_farmer');
+  if(!sel) return;
+  sel.innerHTML = '<option value="">-- Select Farmer --</option>'+DB.farmers.map(f=>`<option value="${f.id}">${f.name}</option>`).join('');
+}
+
+// ============================================================
+// WASTE
+// ============================================================
+function renderWasteTable() {
+  document.getElementById('wasteTable').innerHTML = [...DB.wastes].reverse().map(w=>{
+    const f = DB.farmers.find(x=>x.id===w.farmer_id);
+    return `<tr><td>WC${w.id}</td><td>${w.date}</td><td>${f?f.name.split(' ')[0]:'?'}</td><td>${w.type}</td><td>${w.qty}</td><td>${badge(w.status)}</td></tr>`;
+  }).join('');
+}
+
+function renderDailyChart() {
+  const days = ['Mar 6','Mar 7','Mar 8','Mar 9','Mar 10','Mar 11','Mar 12'];
+  const wasteData = [420,190,350,260,310,140,90];
+  const fertData  = [260,118,220,159,196,89,0];
+  const max = Math.max(...wasteData);
+  document.getElementById('dailyOutputChart').innerHTML = wasteData.map((v,i)=>`
+    <div class="chart-bar-wrap">
+      <div class="chart-bar-val">${fertData[i]||''}</div>
+      <div style="display:flex;gap:3px;align-items:flex-end;height:90px;">
+        <div class="chart-bar-fill" style="height:${Math.round(v/max*80)}px;background:var(--green-dim);width:14px;border-radius:3px 3px 0 0;"></div>
+        <div class="chart-bar-fill" style="height:${fertData[i]?Math.round(fertData[i]/max*80):0}px;background:var(--green);width:14px;border-radius:3px 3px 0 0;"></div>
+      </div>
+      <div class="chart-bar-label">${days[i]}</div>
+    </div>`).join('');
+  document.getElementById('dailyOutputTable').innerHTML = days.map((d,i)=>`
+    <tr><td>${d}</td><td>${wasteData[i]} kg</td><td>${fertData[i]||'—'} kg</td><td>${fertData[i]?Math.round(fertData[i]/wasteData[i]*100)+'%':'—'}</td></tr>`).join('');
+}
+
+function addWaste() {
+  const fid = document.getElementById('w_farmer').value;
+  const date = document.getElementById('w_date').value;
+  const qty = parseFloat(document.getElementById('w_qty').value);
+  let ok = true;
+  if(!fid) { showErr('w_farmer_err',true); ok=false; } else showErr('w_farmer_err',false);
+  if(!date) { showErr('w_date_err',true); ok=false; } else showErr('w_date_err',false);
+  if(!qty||qty<=0) { showErr('w_qty_err',true); ok=false; } else showErr('w_qty_err',false);
+  if(!ok) return;
+  DB.wastes.push({id:DB.nextWasteId++,farmer_id:parseInt(fid),date,type:document.getElementById('w_type').value,qty,notes:document.getElementById('w_notes').value,status:'pending'});
+  document.getElementById('wasteSuccess').classList.add('show');
+  setTimeout(()=>{ closeModal('wasteModal'); document.getElementById('wasteSuccess').classList.remove('show'); },1200);
+  showNotif('Waste collection logged!');
+  renderWasteTable(); renderDashboard();
+}
+
+// ============================================================
+// BATCHES
+// ============================================================
+function renderBatchesTable() {
+  document.getElementById('batchesTable').innerHTML = [...DB.batches].reverse().map(b=>`
+    <tr><td>BATCH-${b.id}</td><td>${b.date}</td><td>${b.wasteUsed} kg</td><td>${b.fertProd} kg</td><td>${b.type}</td>
+    <td><span class="badge ${b.quality==='A'?'badge-green':b.quality==='B'?'badge-amber':'badge-red'}">Grade ${b.quality}</span></td>
+    <td>${badge(b.status)}</td></tr>`).join('');
+}
+
+function renderTxTable() {
+  document.getElementById('txTable').innerHTML = DB.transactions.map(t=>`
+    <tr><td><code>${t.id}</code></td><td>BATCH-${t.batchId}</td><td>${t.wasteIn} kg</td><td>${t.fertOut} kg</td>
+    <td><span class="badge ${t.status==='COMMITTED'?'badge-green':t.status==='ROLLBACK'?'badge-red':'badge-amber'}">${t.status}</span></td></tr>`).join('');
+}
+
+function renderBatchProgress() {
+  document.getElementById('batchProgress').innerHTML = DB.batches.map(b=>`
+    <div style="margin-bottom:1rem;">
+      <div style="display:flex;justify-content:space-between;font-size:0.78rem;margin-bottom:0.3rem;">
+        <span>BATCH-${b.id} · ${b.type}</span>
+        <span style="color:var(--muted);">${Math.round(b.fertProd/b.wasteUsed*100)}% yield</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.round(b.fertProd/b.wasteUsed*100)}%;background:${b.status==='complete'?'var(--green)':'var(--amber)'};">${b.fertProd} kg</div></div>
+    </div>`).join('');
+}
+
+function addBatch() {
+  const date = document.getElementById('b_date').value;
+  const waste = parseFloat(document.getElementById('b_waste').value);
+  const fert = parseFloat(document.getElementById('b_fert').value);
+  let ok = true;
+  if(!date) { showErr('b_date_err',true); ok=false; } else showErr('b_date_err',false);
+  if(!waste||waste<=0) { showErr('b_waste_err',true); ok=false; } else showErr('b_waste_err',false);
+  if(!fert||fert<=0) { showErr('b_fert_err',true); ok=false; } else showErr('b_fert_err',false);
+  if(!ok) return;
+  const id = DB.nextBatchId++;
+  DB.batches.push({id,date,wasteUsed:waste,fertProd:fert,type:document.getElementById('b_type').value,quality:document.getElementById('b_quality').value,status:document.getElementById('b_status').value});
+  DB.transactions.push({id:'TX'+String(DB.nextTxId++).padStart(3,'0'),batchId:id,wasteIn:waste,fertOut:fert,status:'COMMITTED'});
+  document.getElementById('batchSuccess').classList.add('show');
+  setTimeout(()=>{ closeModal('batchModal'); document.getElementById('batchSuccess').classList.remove('show'); },1200);
+  showNotif('Batch created & COMMITTED!');
+  renderBatchesTable(); renderTxTable(); renderBatchProgress(); renderDashboard();
+}
+
+function simulateRollback() {
+  DB.transactions.push({id:'TX'+String(DB.nextTxId++).padStart(3,'0'),batchId:'X',wasteIn:0,fertOut:0,status:'ROLLBACK'});
+  closeModal('batchModal');
+  showNotif('Transaction ROLLED BACK – no changes made', true);
+  renderTxTable();
+}
+
+// ============================================================
+// REPORTS
+// ============================================================
+function renderReports() {
+  // Top farmers
+  const ft = DB.farmers.map(f=>({name:f.name.split(' ')[0]+' '+f.name.split(' ').slice(-1)[0].charAt(0)+'.', total:DB.wastes.filter(w=>w.farmer_id===f.id).reduce((s,w)=>s+w.qty,0)})).sort((a,b)=>b.total-a.total);
+  const maxFt = ft[0]?.total||1;
+  document.getElementById('rpt-top-farmers').innerHTML = ft.slice(0,5).map(f=>`
+    <div class="bar-row"><span class="bar-label">${f.name}</span>
+    <div class="bar-track"><div class="bar-fill" style="width:${Math.round(f.total/maxFt*100)}%;background:var(--green);">${f.total}</div></div>
+    <span class="bar-num">${f.total} kg</span></div>`).join('');
+
+  // Waste types
+  const types = {};
+  DB.wastes.forEach(w=>{ types[w.type]=(types[w.type]||0)+w.qty; });
+  const typeArr = Object.entries(types).sort((a,b)=>b[1]-a[1]);
+  const maxT = typeArr[0]?.[1]||1;
+  document.getElementById('rpt-waste-types').innerHTML = typeArr.map(([t,v])=>`
+    <div class="bar-row"><span class="bar-label">${t}</span>
+    <div class="bar-track"><div class="bar-fill" style="width:${Math.round(v/maxT*100)}%;background:var(--amber);">${v}</div></div>
+    <span class="bar-num">${v} kg</span></div>`).join('');
+
+  // Summary
+  const totalW = DB.wastes.reduce((s,w)=>s+w.qty,0);
+  const totalF = DB.batches.reduce((s,b)=>s+b.fertProd,0);
+  document.getElementById('rpt-summary').innerHTML = [
+    ['Total Waste Collected',totalW,'kg'],
+    ['Total Fertilizer Produced',totalF,'kg'],
+    ['Avg Conversion Rate', totalW>0?Math.round(totalF/totalW*100):0,'%'],
+    ['Active Farmers',DB.farmers.filter(f=>f.status==='active').length,''],
+    ['Total Collections',DB.wastes.length,'records'],
+    ['Total Batches',DB.batches.length,'batches'],
+  ].map(([m,v,u])=>`<tr><td>${m}</td><td><strong style="color:var(--green)">${v}</strong></td><td style="color:var(--muted);">${u}</td></tr>`).join('');
+
+  // Farmer table
+  const grandTotal = totalW||1;
+  document.getElementById('rpt-farmer-table').innerHTML = ft.map((f,i)=>{
+    const farmer = DB.farmers.find(x=>x.name.includes(f.name.split(' ')[0]));
+    const visits = farmer?DB.wastes.filter(w=>w.farmer_id===farmer.id).length:0;
+    return `<tr><td>${i+1}</td><td>${f.name}</td><td>${farmer?.region||'—'}</td><td><strong>${f.total}</strong></td><td>${visits}</td><td>${visits>0?Math.round(f.total/visits):0} kg</td><td>${Math.round(f.total/grandTotal*100)}%</td></tr>`;
+  }).join('');
+
+  // Waste type table
+  document.getElementById('rpt-wastetype-table').innerHTML = typeArr.map(([t,v])=>{
+    const records = DB.wastes.filter(w=>w.type===t);
+    const avgQ = Math.round(v/records.length);
+    const batches = DB.batches.length;
+    const yield_ = Math.round(v*0.62);
+    return `<tr><td>${t}</td><td>${v} kg</td><td>${avgQ} kg</td><td>${Math.ceil(batches*records.length/DB.wastes.length)}</td><td>${yield_} kg</td></tr>`;
+  }).join('');
+
+  // Monthly table
+  const months = [
+    {m:'2026-03',w:totalW,f:totalF,farmers:5},
+    {m:'2026-02',w:3200,f:2010,farmers:4},
+    {m:'2026-01',w:2800,f:1740,farmers:4},
+    {m:'2025-12',w:4100,f:2580,farmers:3},
+  ];
+  document.getElementById('rpt-monthly-table').innerHTML = months.map(m=>`
+    <tr><td>${m.m}</td><td>${m.w} kg</td><td>${m.f} kg</td><td>${Math.round(m.f/m.w*100)}%</td><td>${m.farmers}</td></tr>`).join('');
+}
+
+function switchReportTab(id) {
+  ['overview','farmers','wastetype','monthly'].forEach(t=>{
+    document.getElementById('report-'+t).style.display = t===id?'block':'none';
+  });
+  document.querySelectorAll('#page-reports .tab').forEach((t,i)=>{
+    t.classList.toggle('active', ['overview','farmers','wastetype','monthly'][i]===id);
+  });
+}
+
+function switchSchemaTab(id) {
+  ['erd','tables','ddl','queries'].forEach(t=>{
+    document.getElementById('schema-'+t).style.display = t===id?'block':'none';
+  });
+  document.querySelectorAll('#page-schema .tab').forEach((t,i)=>{
+    t.classList.toggle('active', ['erd','tables','ddl','queries'][i]===id);
+  });
+}
+
+function switchSchemaTab(id) {
+  ['erd','tables','ddl','queries'].forEach(t=>{ const el=document.getElementById('schema-'+t); if(el) el.style.display = t===id?'block':'none'; });
+  document.querySelectorAll('#page-schema .tab').forEach((t,i)=>{ t.classList.toggle('active', ['erd','tables','ddl','queries'][i]===id); });
+}
+
+// ============================================================
+// HELPERS
+// ============================================================
+function badge(s) {
+  const map = {active:'badge-green',inactive:'badge-red',pending:'badge-amber',processed:'badge-green',complete:'badge-green',processing:'badge-amber',failed:'badge-red',rejected:'badge-red'};
+  return `<span class="badge ${map[s]||'badge-blue'}">${s}</span>`;
+}
+
+function showErr(id, show) {
+  const el = document.getElementById(id);
+  if(el) el.classList.toggle('show', show);
+}
+
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+  if(id==='wasteModal') populateFarmerDropdowns();
+  const dateInputs = document.querySelectorAll('#'+id+' input[type=date]');
+  dateInputs.forEach(d=>{ if(!d.value) d.value = new Date().toISOString().split('T')[0]; });
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function showNotif(msg, warn=false) {
+  const el = document.getElementById('notif');
+  document.getElementById('notifText').textContent = msg;
+  el.style.borderColor = warn?'var(--amber)':'var(--green)';
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'), 3000);
+}
+
+// ============================================================
+// INIT
+// ============================================================
+function initAll() {
+  populateFarmerDropdowns();
+  renderDashboard();
+  // Sensor auto-refresh
+  setInterval(()=>{
+    if(document.getElementById('page-sensors').classList.contains('active')) renderSensorPage();
+    renderLiveSensors();
+  }, 4000);
+}
+
+// Close modal on overlay click
+document.querySelectorAll('.modal-overlay').forEach(o=>{
+  o.addEventListener('click', e=>{ if(e.target===o && o.id!=='loginModal') closeModal(o.id); });
+});
+
+// Sensor page manual render
+document.querySelector('.nav-btn[onclick="showPage(\'sensors\')"]') && (function(){})();
+
+// Override showPage to also handle sensor
+const origShowPage = showPage;
+window.showPage = function(id) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  if(event?.target) event.target.classList.add('active');
+  renderPage(id);
+  if(id==='sensors') renderSensorPage();
+};
+</script>
+</body>
+</html>
